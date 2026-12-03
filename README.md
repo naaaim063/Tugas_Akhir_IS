@@ -7,29 +7,14 @@ Nama Repository: UAS_Integrasi_Sistem
 
 Pembagian Tugas dan Nama Branch Tiap Anggota
 
-Naim (Back-End)
-- Nama Branch: fitur-be-login
-- Tugas: Menyiapkan repository, mengatur CORS, serta membuat sistem login dan token JWT.
-- Perintah buat branch: git checkout -b fitur-be-login
-- Perintah push branch: git push origin fitur-be-login
+Halilul & Agung :
+- Tampilan login buat admin.
+- Tampilan our product di buat bisa tambah, edit, update dan hapus.
+- tampilan dashboard hasil dari tambah, edit, update dan hapus.
 
-Fikri (Back-End)
-- Nama Branch: fitur-be-barang
-- Tugas: Membuat fitur tambah, lihat, ubah, dan hapus data stock barang serta struktur data barang.
-- Perintah buat branch: git checkout -b fitur-be-barang
-- Perintah push branch: git push origin fitur-be-barang
-
-Halilul (Front-End)
-- Nama Branch: fitur-fe-login
-- Tugas: Mengatur alamat API, membuat halaman login JWT, tata letak utama, dan pengiriman token.
-- Perintah buat branch: git checkout -b fitur-fe-login
-- Perintah push branch: git push origin fitur-fe-login
-
-Agung (Front-End)
-- Nama Branch: fitur-fe-barang
-- Tugas: Membuat halaman dashboard stock barang, tabel data, pratinjau JSON, serta form tambah, ubah, dan hapus data.
-- Perintah buat branch: git checkout -b fitur-fe-barang
-- Perintah push branch: git push origin fitur-fe-barang
+Naim & Fikri :
+- Database buat our product
+- Integrasi tambah, edit, update dan hapus
 
 Wajib Membuat Branch Sendiri:
 Sebelum mulai mengerjakan bagian masing-masing, setiap anggota wajib membuat dan pindah ke branch masing-masing agar tidak menumpuk di branch utama (main):
