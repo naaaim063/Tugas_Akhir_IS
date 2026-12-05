@@ -56,7 +56,7 @@ ppwd_context = CryptContext(
     deprecated="auto"
 )
 
-password = "agung123"
+password = "naim123"
 
 hashed = pwd_context.hash(password)
 
@@ -69,12 +69,12 @@ print(
 )
 # SIMULASI DATABASE USER
 users_db = {
-    "admin": {
-        "username": "admin",
-        # Password: agung123
+    "naim": {
+        "username": "naim",
+        # Password: naim123
         #hashed password dihasilkan dari bcrypt hash
         "hashed_password": 
-            "$2b$12$CIbJ.ODZfx3Q/iimd6jhaOZWTrlcRjfR2ZHGe2GaW1Jkksl2BhOXq",
+            "$2b$12$AIj2l.kdFrgYUDJ2zWUiiOpWBzoOln1Jy1JTCukP6CGYpCVt.qgsi",
         "role": "admin",
     }
 }
