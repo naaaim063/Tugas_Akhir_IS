@@ -1,131 +1,108 @@
-
-from fastapi import FastAPI, HTTPException, Depends, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+﻿from datetime import datetime, timedelta, timezone
 from typing import Optional
-from datetime import datetime, timedelta, timezone
+
+from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+from pydantic import BaseModel
 
-
-
-# SILAHKAN DI CLONE DAN DI RUN UNTUK MENCOBA API INI. JANGAN LUPA UNTUK MENGGANTI SECRET_KEY DENGAN KEY YANG LEBIH AMAN.
-#SAYA AKAN CEK DIPERTEMUAN SELANJUTNYA DAN SAYA BERHARAP SEMUA SUDAH BISA MENGGUNAKAN FASTAPI DAN JWT UNTUK AUTENTIKASI DAN CRUD.
 # FASTAPI
 app = FastAPI(
     title="FastAPI CRUD + JWT",
-    version="1.0.0"
+    version="1.2.1",
 )
+
 # CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://192.168.56.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 # JWT CONFIGURATION
 SECRET_KEY = "rahasia_super_aman_ganti_dengan_key_acak"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 60
+
 # PASSWORD HASH
 pwd_context = CryptContext(
     schemes=["bcrypt"],
-    deprecated="auto"
+    deprecated="auto",
 )
+
 # HTTP BEARER
 security = HTTPBearer()
+
+
 # MODEL DATA
 class Item(BaseModel):
     name: Optional[str] = None
-    Umur: Optional[int] = None
+    jumlah: Optional[int] = None
     description: Optional[str] = None
     price: Optional[float] = None
+    kode_sku: Optional[str] = None
+    jumlah_palet: Optional[int] = None
+    zona: Optional[str] = None
+    ikon: Optional[str] = None
+    kategori: Optional[str] = None
+
+
+class StokAdjust(BaseModel):
+    delta: int
+
+
 # MODEL LOGIN
 class LoginRequest(BaseModel):
     username: str
     password: str
-#Jika ingin mendapatkan hashed password bcrypt dari password seperti agung123, Anda bisa menggunakan Python dengan library bcrypt.
-#pip install bcrypt
-ppwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
 
-password = "naim123"
 
-hashed = pwd_context.hash(password)
-
-print("Password :", password)
-print("Hash     :", hashed)
-
-print(
-    "Verifikasi :",
-    pwd_context.verify(password, hashed)
-)
 # SIMULASI DATABASE USER
 users_db = {
-    "naim": {
-        "username": "naim",
-        # Password: naim123
-        #hashed password dihasilkan dari bcrypt hash
-        "hashed_password": 
-            "$2b$12$AIj2l.kdFrgYUDJ2zWUiiOpWBzoOln1Jy1JTCukP6CGYpCVt.qgsi",
+    "arcvault": {
+        "username": "arcvault",
+        "name": "Admin ArcVault",
+        "hashed_password": pwd_context.hash("3000"),
         "role": "admin",
     }
 }
-# SIMULASI DATABASE ITEM
 
-items_db = {}
+# SIMULASI DATABASE ITEM (DIKOSONGKAN DI AWAL; TERISI OTOMATIS SAAT POST DARI FRONTEND)
+items_db: dict[int, dict] = {}
+
+
 # VERIFY PASSWORD
-def verify_password(
-    plain_password: str,
-    hashed_password: str
-) -> bool:
+def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        return pwd_context.verify(
-            plain_password,
-            hashed_password
-        )
+        return pwd_context.verify(plain_password, hashed_password)
     except Exception:
         return False
-    
+
+
 # CREATE JWT TOKEN
-def create_access_token(
-    data: dict,
-    expires_delta: Optional[timedelta] = None
-):
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
-    expire = (
-        datetime.now(timezone.utc)
-        +
-        (
-            expires_delta
-            or timedelta(
-                minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-            )
-        )
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    to_encode.update({
-        "exp": expire
-    })
-    encoded_jwt = jwt.encode(
-        to_encode,
-        SECRET_KEY,
-        algorithm=ALGORITHM
-    )
-    return encoded_jwt
-# GET CURRENT USER
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
 
 # GET CURRENT USER
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials =
-        Depends(security)
-):
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> dict:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Token tidak valid atau telah kedaluwarsa.",
@@ -135,169 +112,197 @@ def get_current_user(
     token = credentials.credentials
 
     try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get("sub")
         role = payload.get("role")
-
         if not username or not role:
             raise credentials_exception
-
     except JWTError:
         raise credentials_exception
 
     user = users_db.get(username)
-
     if user is None:
         raise credentials_exception
 
     return user
+
+
 # ROOT
 @app.get("/")
 async def root():
     return {
         "message": "FastAPI CRUD API is running",
         "authentication": "JWT",
+        "total_items": len(items_db),
     }
+
+
 # LOGIN
 @app.post("/login")
-async def login(
-    request: LoginRequest
-):
-    user = users_db.get(
-        request.username
-    )
-    # Username tidak ditemukan
+async def login(request: LoginRequest):
+    clean_username = request.username.strip().lower()
+    user = users_db.get(clean_username)
     if user is None:
         raise HTTPException(
             status_code=401,
             detail="Username atau password salah",
         )
-    # Cek password
-    password_valid = verify_password(
-        request.password,
-        user["hashed_password"]
-    )
-    if not password_valid:
+
+    if not verify_password(request.password, user["hashed_password"]):
         raise HTTPException(
             status_code=401,
             detail="Username atau password salah",
         )
-    # Generate JWT
-    access_token = create_access_token({
-        "sub":
-            user["username"],
-        "role":
-            user["role"],
-    })
+
+    access_token = create_access_token(
+        {
+            "sub": user["username"],
+            "role": user["role"],
+        }
+    )
     return {
-        "access_token":
-            access_token,
-        "token_type":
-            "bearer",
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "username": user["username"],
+            "name": user.get("name", "Admin ArcVault"),
+            "role": user["role"],
+        },
     }
+
+
 # CEK USER LOGIN
 @app.get("/me")
-async def get_me(
-    current_user: dict =
-        Depends(get_current_user)
-
-):
+async def get_me(current_user: dict = Depends(get_current_user)):
     return {
-        "username":
-            current_user["username"],
-        "role":
-            current_user["role"],
+        "username": current_user["username"],
+        "name": current_user.get("name", "Admin ArcVault"),
+        "role": current_user["role"],
     }
-# CREATE - POST
-# WAJIB JWT SUDAH LOGIN
+
+
+# CEK NEXT ITEM ID
+@app.get("/items/next-id")
+async def get_next_item_id():
+    next_id = (max(items_db.keys()) + 1) if items_db else 1
+    return {"next_item_id": next_id}
+
+
+# READ ALL - GET (TIDAK WAJIB JWT)
+@app.get("/items")
+async def read_all_items():
+    return [
+        {"item_id": item_id, "item": item_data}
+        for item_id, item_data in sorted(items_db.items())
+    ]
+
+
+# CREATE - POST (WAJIB JWT SUDAH LOGIN)
 @app.post("/items/{item_id}")
 async def create_item(
     item_id: int,
     item: Item,
-    current_user: dict =
-        Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
 ):
     if item_id in items_db:
         raise HTTPException(
             status_code=409,
-            detail="Item already exists"
+            detail="Item already exists",
         )
-    items_db[item_id] = item.model_dump()
+    data = item.model_dump()
+    if data.get("jumlah") is None and data.get("jumlah_palet") is not None:
+        data["jumlah"] = data["jumlah_palet"]
+    items_db[item_id] = data
     return {
-        "message":
-            f"Item created successfully by "
-            f"{current_user['username']}",
-
-        "item":
-            items_db[item_id],
+        "message": f"Item created successfully by {current_user['username']}",
+        "item_id": item_id,
+        "item": items_db[item_id],
     }
-# READ - GET
-# TIDAK WAJIB JWT
+
+
+# READ - GET (TIDAK WAJIB JWT)
 @app.get("/items/{item_id}")
-async def read_item(
-    item_id: int
-):
+async def read_item(item_id: int):
     if item_id not in items_db:
         raise HTTPException(
             status_code=404,
-            detail="Item nggak Ada"
+            detail="Item nggak Ada",
         )
     return {
-        "item_id":
-            item_id,
-        "item":
-            items_db[item_id],
+        "item_id": item_id,
+        "item": items_db[item_id],
     }
-# UPDATE - PUT
-# WAJIB JWT
+
+
+# UPDATE - PUT (WAJIB JWT)
 @app.put("/items/{item_id}")
 async def update_item(
     item_id: int,
     item: Item,
-    current_user: dict =
-        Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
 ):
     if item_id not in items_db:
         raise HTTPException(
             status_code=404,
-            detail="Item not found"
+            detail="Item not found",
         )
-    items_db[item_id] = item.model_dump()
+    data = item.model_dump()
+    if data.get("jumlah") is None and data.get("jumlah_palet") is not None:
+        data["jumlah"] = data["jumlah_palet"]
+    items_db[item_id] = data
     return {
-        "message":
-            f"Item updated successfully by "
-            f"{current_user['username']}",
-        "item":
-            items_db[item_id],
+        "message": f"Item updated successfully by {current_user['username']}",
+        "item_id": item_id,
+        "item": items_db[item_id],
     }
-# DELETE
-# WAJIB JWT
+
+
+# ADJUST STOK - PATCH (WAJIB JWT)
+@app.patch("/items/{item_id}/stok")
+async def adjust_item_stok(
+    item_id: int,
+    payload: StokAdjust,
+    current_user: dict = Depends(get_current_user),
+):
+    if item_id not in items_db:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found",
+        )
+
+    current_stok = items_db[item_id].get("jumlah_palet")
+    if current_stok is None:
+        current_stok = items_db[item_id].get("jumlah") or 0
+
+    next_stok = current_stok + payload.delta
+    if next_stok < 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Stok tidak boleh kurang dari 0",
+        )
+
+    items_db[item_id]["jumlah_palet"] = next_stok
+    items_db[item_id]["jumlah"] = next_stok
+    return {
+        "message": f"Stok updated by {current_user['username']}",
+        "item_id": item_id,
+        "item": items_db[item_id],
+    }
+
+
+# DELETE - DELETE (WAJIB JWT)
 @app.delete("/items/{item_id}")
 async def delete_item(
     item_id: int,
-    current_user: dict =
-        Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
 ):
     if item_id not in items_db:
         raise HTTPException(
             status_code=404,
-            detail="Item not found"
+            detail="Item not found",
         )
-    deleted_item = items_db.pop(
-        item_id
-    )
+    deleted_item = items_db.pop(item_id)
     return {
-        "message":
-            f"Item deleted successfully by "
-            f"{current_user['username']}",
-
-        "deleted_item":
-            deleted_item,
+        "message": f"Item deleted successfully by {current_user['username']}",
+        "deleted_item": deleted_item,
     }
-
-#pip install fastapi uvicorn python-jose[cryptography] passlib[bcrypt]

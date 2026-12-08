@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
 import {
   UserRole,
   PageRoute,
@@ -12,23 +12,66 @@ import {
 import {
   TOTAL_WAREHOUSE_CAPACITY,
   ZONES,
-  INITIAL_ITEMS,
   INITIAL_INBOUND_LOGS,
   BASE_CHART_SERIES
 } from '../data/mockWarehouse';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const TOKEN_STORAGE_KEY = 'access_token';
+const USER_STORAGE_KEY = 'auth_user';
+
+const ADMIN_USERNAME = 'arcvault';
+const ADMIN_PASSWORD = '3000';
+
+export interface AuthUser {
+  username: string;
+  email?: string;
+  name?: string;
+  role: UserRole;
+}
+
+export interface AuthSessionPayload {
+  token: string;
+  user?: {
+    username?: string;
+    email?: string;
+    name?: string;
+    role?: string;
+  };
+}
+
+export type SyncedWarehouseItem = WarehouseItem & {
+  backendId?: number;
+};
+
+type BackendItemEntry = {
+  item_id: number;
+  item?: {
+    name?: string | null;
+    jumlah?: number | null;
+    kode_sku?: string | null;
+    jumlah_palet?: number | null;
+    zona?: string | null;
+    ikon?: string | null;
+    kategori?: string | null;
+  } | null;
+};
 
 interface WarehouseContextType {
   currentPage: PageRoute;
   navigateTo: (page: PageRoute) => void;
   userRole: UserRole;
   userName: string;
+  userEmail: string | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  setAuthSession: (session: AuthSessionPayload) => void;
   loginModalOpen: boolean;
   openLoginModal: () => void;
   closeLoginModal: () => void;
-  loginWithCredentials: (email: string, password: string) => { success: boolean; error?: string };
-  loginAsDemo: (role: 'admin' | 'user') => void;
+  loginWithCredentials: (username: string, password: string) => { success: boolean; error?: string };
   logoutUser: () => void;
-  items: WarehouseItem[];
+  items: SyncedWarehouseItem[];
   inboundLogs: InboundLog[];
   totalOccupied: number;
   remainingCapacity: number;
@@ -36,6 +79,7 @@ interface WarehouseContextType {
   zoneStats: Array<{ code: string; name: string; temp: string; maxCap: number; used: number; pct: number }>;
   totalInboundCount: number;
   liveChartData: Array<{ day: string; masuk: number; keluar: number }>;
+  syncFromBackend: () => Promise<void>;
   addNewItem: (data: {
     name: string;
     sku: string;
@@ -43,6 +87,7 @@ interface WarehouseContextType {
     zone: string;
     qty: number;
     illustration: IllustrationType;
+    backendId?: number;
   }) => void;
   increaseItemStock: (itemId: string, amount: number) => void;
   decreaseItemStock: (itemId: string, amount: number) => void;
@@ -54,16 +99,36 @@ interface WarehouseContextType {
 
 const WarehouseContext = createContext<WarehouseContextType | undefined>(undefined);
 
+function normalizeRole(role?: string): UserRole {
+  return role?.toLowerCase() === 'admin' ? 'admin' : 'guest';
+}
+
+function normalizeZone(zone?: string | null): string {
+  if (zone && ZONES.some((z) => z.code === zone)) {
+    return zone;
+  }
+  return 'ZN-B';
+}
+
+function normalizeIllustration(icon?: string | null): IllustrationType {
+  if (icon === 'cold' || icon === 'agv' || icon === 'iot' || icon === 'rack') {
+    return icon;
+  }
+  return 'rack';
+}
+
 export function WarehouseProvider({ children }: { children: React.ReactNode }) {
   const [currentPage, setCurrentPage] = useState<PageRoute>('home');
   const [userRole, setUserRole] = useState<UserRole>('guest');
   const [userName, setUserName] = useState<string>('Pengunjung');
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [loginModalOpen, setLoginModalOpen] = useState<boolean>(false);
 
-  const [items, setItems] = useState<WarehouseItem[]>(INITIAL_ITEMS);
+  const [items, setItems] = useState<SyncedWarehouseItem[]>([]);
   const [inboundLogs, setInboundLogs] = useState<InboundLog[]>(INITIAL_INBOUND_LOGS);
-  const [todayAddedQty, setTodayAddedQty] = useState<number>(250);
-  const [todayRemovedQty, setTodayRemovedQty] = useState<number>(110);
+  const [todayAddedQty, setTodayAddedQty] = useState<number>(0);
+  const [todayRemovedQty, setTodayRemovedQty] = useState<number>(0);
 
   const [modal, setModal] = useState<ModalNotification>({
     open: false,
@@ -78,6 +143,101 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
     const mm = String(now.getMinutes()).padStart(2, '0');
     return `Hari Ini, ${hh}:${mm}`;
   };
+
+  const syncFromBackend = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/items`, { cache: 'no-store' });
+      if (!response.ok) return;
+
+      const payload: BackendItemEntry[] = await response.json();
+      if (!Array.isArray(payload)) return;
+
+      const mappedItems: SyncedWarehouseItem[] = payload.map((entry) => {
+        const backendId = Number(entry.item_id);
+        const raw = entry.item || {};
+        const parsedQty = Number(raw.jumlah_palet ?? raw.jumlah ?? 0);
+        const safeQty = Number.isFinite(parsedQty) && parsedQty >= 0 ? parsedQty : 0;
+
+        return {
+          id: `backend-${backendId}`,
+          backendId,
+          sku: raw.kode_sku || `GDG-${String(backendId).padStart(3, '0')}`,
+          name: raw.name || `Barang #${backendId}`,
+          category: raw.kategori || 'Elektronik & Energi',
+          zone: normalizeZone(raw.zona),
+          qty: safeQty,
+          unit: 'Palet',
+          illustration: normalizeIllustration(raw.ikon),
+          updatedAt: getCurrentTimestamp()
+        };
+      });
+
+      setItems(mappedItems);
+    } catch {
+      // Tetap biarkan kosong jika backend belum aktif atau masih kosong
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+    const savedUserRaw = localStorage.getItem(USER_STORAGE_KEY);
+
+    if (savedToken && savedUserRaw) {
+      try {
+        const parsedUser = JSON.parse(savedUserRaw) as AuthUser;
+        if (normalizeRole(parsedUser.role) === 'admin') {
+          setToken(savedToken);
+          setUserRole('admin');
+          setUserEmail(parsedUser.email || null);
+          setUserName(parsedUser.name || 'Admin Naim');
+        } else {
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
+          localStorage.removeItem(USER_STORAGE_KEY);
+        }
+      } catch {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        localStorage.removeItem(USER_STORAGE_KEY);
+      }
+    }
+
+    syncFromBackend();
+  }, [syncFromBackend]);
+
+  const setAuthSession = useCallback(
+    ({ token: newToken, user }: AuthSessionPayload) => {
+      const resolvedRole = normalizeRole(user?.role);
+      if (resolvedRole !== 'admin') {
+        return;
+      }
+
+      const resolvedUsername = user?.username?.trim() || ADMIN_USERNAME;
+      const resolvedEmail = user?.email?.trim() || null;
+      const resolvedName = user?.name?.trim() || 'Admin Naim';
+
+      setToken(newToken);
+      setUserRole('admin');
+      setUserEmail(resolvedEmail);
+      setUserName(resolvedName);
+      setLoginModalOpen(false);
+
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+        const userToStore: AuthUser = {
+          username: resolvedUsername,
+          email: resolvedEmail || undefined,
+          name: resolvedName,
+          role: 'admin'
+        };
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userToStore));
+      }
+
+      syncFromBackend();
+      setCurrentPage('admin');
+    },
+    [syncFromBackend]
+  );
 
   const totalOccupied = useMemo(
     () => items.reduce((sum, item) => sum + item.qty, 0),
@@ -127,48 +287,48 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
   const openLoginModal = () => setLoginModalOpen(true);
   const closeLoginModal = () => setLoginModalOpen(false);
 
-  const loginWithCredentials = (email: string, password: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail === 'admin@arcvault.id' && password === 'admin123') {
-      setUserRole('admin');
-      setUserName('Admin Gudang');
-      setLoginModalOpen(false);
-      setCurrentPage('admin');
+  const loginWithCredentials = (username: string, password: string) => {
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (cleanUsername === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+      setAuthSession({
+        token: 'local-admin-jwt-naim',
+        user: {
+          username: ADMIN_USERNAME,
+          name: 'Admin Naim',
+          role: 'admin'
+        }
+      });
       return { success: true };
     }
-    if (cleanEmail === 'user@arcvault.id' && password === 'user123') {
-      setUserRole('user');
-      setUserName('Rizky Pratama');
-      setLoginModalOpen(false);
-      return { success: true };
-    }
+
     return {
       success: false,
-      error: 'Kredensial tidak cocok. Gunakan akun demo Admin atau User Biasa.'
+      error: 'Username atau password admin salah.'
     };
   };
 
-  const loginAsDemo = (role: 'admin' | 'user') => {
-    if (role === 'admin') {
-      setUserRole('admin');
-      setUserName('Admin Gudang');
-      setLoginModalOpen(false);
-      setCurrentPage('admin');
-    } else {
-      setUserRole('user');
-      setUserName('Rizky Pratama');
-      setLoginModalOpen(false);
-      if (currentPage === 'admin') setCurrentPage('home');
-    }
-  };
-
   const logoutUser = () => {
+    setToken(null);
     setUserRole('guest');
     setUserName('Pengunjung');
+    setUserEmail(null);
+
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+    }
+
     if (currentPage === 'admin') setCurrentPage('home');
   };
 
-  const appendLog = (sku: string, itemName: string, zone: string, qty: number, type: 'Masuk' | 'Keluar') => {
+  const appendLog = (
+    sku: string,
+    itemName: string,
+    zone: string,
+    qty: number,
+    type: 'Masuk' | 'Keluar'
+  ) => {
     const prefix = type === 'Masuk' ? 'INB' : 'OUT';
     const timeLabel = getCurrentTimestamp();
     setInboundLogs((prev) => [
@@ -193,6 +353,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
     zone: string;
     qty: number;
     illustration: IllustrationType;
+    backendId?: number;
   }) => {
     if (!data.name.trim() || data.qty <= 0) return;
 
@@ -207,10 +368,16 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
 
     const skuCode = data.sku.trim().toUpperCase() || `GDG-${Math.floor(100 + Math.random() * 899)}`;
     const timeLabel = getCurrentTimestamp();
+    const resolvedId =
+      typeof data.backendId === 'number' && data.backendId > 0
+        ? `backend-${data.backendId}`
+        : `itm-${Date.now()}`;
 
     setItems((prev) => [
+      ...prev,
       {
-        id: `itm-${Date.now()}`,
+        id: resolvedId,
+        backendId: data.backendId,
         sku: skuCode,
         name: data.name.trim(),
         category: data.category,
@@ -219,8 +386,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
         unit: 'Palet',
         illustration: data.illustration,
         updatedAt: timeLabel
-      },
-      ...prev
+      }
     ]);
 
     appendLog(skuCode, data.name.trim(), data.zone, data.qty, 'Masuk');
@@ -284,11 +450,14 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
         navigateTo,
         userRole,
         userName,
+        userEmail,
+        token,
+        isAuthenticated: Boolean(token),
+        setAuthSession,
         loginModalOpen,
         openLoginModal,
         closeLoginModal,
         loginWithCredentials,
-        loginAsDemo,
         logoutUser,
         items,
         inboundLogs,
@@ -298,6 +467,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
         zoneStats,
         totalInboundCount,
         liveChartData,
+        syncFromBackend,
         addNewItem,
         increaseItemStock,
         decreaseItemStock,

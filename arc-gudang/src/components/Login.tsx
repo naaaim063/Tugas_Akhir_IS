@@ -4,36 +4,101 @@ import React, { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { useWarehouse } from '../context/warehousecontext';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
 export default function LoginModal() {
-  const { loginModalOpen, closeLoginModal, loginWithCredentials, loginAsDemo } = useWarehouse();
-  const [email, setEmail] = useState('');
+  const { loginModalOpen, closeLoginModal, setAuthSession, loginWithCredentials } = useWarehouse();
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   if (!loginModalOpen) return null;
 
   const resetForm = () => {
-    setEmail('');
+    setUsername('');
     setPassword('');
     setError('');
   };
 
-  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const result = loginWithCredentials(email, password);
-    if (result.success) {
+  const authenticateWithJwt = async (loginUsername: string, loginPassword: string) => {
+    setLoading(true);
+    setError('');
+
+    const cleanUsername = loginUsername.trim().toLowerCase();
+
+    try {
+      const response = await fetch(`${API_URL}/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: cleanUsername,
+          password: loginPassword,
+        }),
+      });
+
+      if (response.status === 404) {
+        const localResult = loginWithCredentials(cleanUsername, loginPassword);
+        if (localResult.success) {
+          resetForm();
+          closeLoginModal();
+          return true;
+        }
+        setError(localResult.error || 'Username atau password admin salah.');
+        return false;
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.detail || data.message || 'Username atau password admin salah.');
+        return false;
+      }
+
+      const token: string | undefined = data.access_token || data.token;
+      if (!token) {
+        setError('Token JWT tidak ditemukan pada respons server.');
+        return false;
+      }
+
+      localStorage.setItem('access_token', token);
+
+      setAuthSession({
+        token,
+        user: {
+          username: data.user?.username ?? cleanUsername,
+          name: data.user?.name ?? 'Admin ArcVault',
+          role: 'admin',
+        },
+      });
+
       resetForm();
-    } else {
-      setError(result.error || 'Terjadi kesalahan login.');
+      closeLoginModal();
+      return true;
+    } catch {
+      const localResult = loginWithCredentials(cleanUsername, loginPassword);
+      if (localResult.success) {
+        resetForm();
+        closeLoginModal();
+        return true;
+      }
+
+      setError(localResult.error || 'Gagal terhubung ke server autentikasi.');
+      return false;
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleQuickDemo = (role: 'admin' | 'user') => {
-    loginAsDemo(role);
-    resetForm();
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await authenticateWithJwt(username, password);
   };
 
   const handleClose = () => {
+    if (loading) return;
     resetForm();
     closeLoginModal();
   };
@@ -47,42 +112,53 @@ export default function LoginModal() {
               <Lock className="w-5 h-5 text-[#60A5FA]" />
             </div>
             <div>
-              <div className="font-mono-tech text-[10px] uppercase text-[#2563EB]">AUTENTIKASI PORTAL</div>
-              <h3 className="font-display text-xl font-bold text-[#09142B]">Masuk ke Akun</h3>
+              <div className="font-mono-tech text-[10px] uppercase text-[#2563EB]">AUTENTIKASI ADMIN</div>
+              <h3 className="font-display text-xl font-bold text-[#09142B]">Masuk ke Admin</h3>
             </div>
           </div>
-          <button onClick={handleClose} className="p-2 rounded-xl hover:bg-[#EEF4FF] text-[#09142B]">
+          <button
+            type="button"
+            onClick={handleClose}
+            disabled={loading}
+            className="p-2 rounded-xl hover:bg-[#EEF4FF] text-[#09142B] disabled:opacity-50"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleFormSubmit} className="space-y-3.5">
           <div>
-            <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Email</label>
+            <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">
+              Username
+            </label>
             <input
-              type="email"
+              type="text"
               required
-              value={email}
+              disabled={loading}
+              value={username}
               onChange={(e) => {
-                setEmail(e.target.value);
+                setUsername(e.target.value);
                 setError('');
               }}
-              placeholder="admin@arcvault.id"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/40 border border-blue-200 text-sm"
+              placeholder="username"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/40 border border-blue-200 text-sm text-black placeholder:text-gray-400 disabled:opacity-60"
             />
           </div>
           <div>
-            <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Password</label>
+            <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">
+              Password
+            </label>
             <input
               type="password"
               required
+              disabled={loading}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
                 setError('');
               }}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/40 border border-blue-200 text-sm"
+              placeholder="••••••••••"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/40 border border-blue-200 text-sm text-black placeholder:text-gray-400 disabled:opacity-60"
             />
           </div>
           {error && (
@@ -92,30 +168,12 @@ export default function LoginModal() {
           )}
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl bg-[#09142B] hover:bg-[#2563EB] text-white font-display font-semibold text-sm"
+            disabled={loading}
+            className="w-full py-2.5 rounded-xl bg-[#09142B] hover:bg-[#2563EB] disabled:opacity-60 text-white font-display font-semibold text-sm transition-colors"
           >
-            Masuk
+            {loading ? 'Memverifikasi...' : 'Masuk Admin'}
           </button>
         </form>
-
-        <div className="pt-3 border-t border-blue-100 grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => handleQuickDemo('admin')}
-            className="p-2.5 rounded-xl bg-[#EEF4FF] border border-blue-200 text-left"
-          >
-            <div className="font-display font-bold text-xs text-[#1D4ED8]">Masuk Admin</div>
-            <div className="font-mono-tech text-[10px] text-[#0F2147]/70">admin@arcvault.id</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickDemo('user')}
-            className="p-2.5 rounded-xl bg-white border border-blue-200 text-left"
-          >
-            <div className="font-display font-bold text-xs text-[#09142B]">User Biasa</div>
-            <div className="font-mono-tech text-[10px] text-[#0F2147]/70">user@arcvault.id</div>
-          </button>
-        </div>
       </div>
     </div>
   );

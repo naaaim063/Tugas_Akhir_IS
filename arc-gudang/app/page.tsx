@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { WarehouseProvider, useWarehouse } from '../src/context/warehousecontext';
+import { useWarehouse } from '../src/context/warehousecontext';
 import Header from '../src/components/header';
 import Footer from '../src/components/footer';
 import HomeView from '../src/components/homeview';
@@ -11,11 +11,14 @@ import AdminView from '../src/components/adminview';
 import LoginModal from '../src/components/Login';
 import NotificationModal from '../src/components/notification';
 
-function WarehouseContent() {
+export default function WarehouseDashboardPage() {
   const { currentPage } = useWarehouse();
 
   return (
-    <div suppressHydrationWarning className="min-h-screen flex flex-col bg-[#F6F9FF] text-[#09142B] font-sans-ui bg-blueprint antialiased">
+    <div
+      suppressHydrationWarning
+      className="min-h-screen flex flex-col bg-[#F6F9FF] text-[#09142B] font-sans-ui bg-blueprint antialiased"
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
         .font-display { font-family: 'Space Grotesk', sans-serif; }
@@ -66,13 +69,5 @@ function WarehouseContent() {
       <NotificationModal />
       <Footer />
     </div>
-  );
-}
-
-export default function WarehouseDashboardPage() {
-  return (
-    <WarehouseProvider>
-      <WarehouseContent />
-    </WarehouseProvider>
   );
 }
