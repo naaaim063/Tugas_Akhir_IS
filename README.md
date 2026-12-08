@@ -9,8 +9,8 @@ Fitur Utama :
 - Integrasi API & CORS: Komunikasi langsung antara frontend (`localhost:3000`) dan backend (`127.0.0.1:8000`).
 
 Struktur Proyek :
-- `API - FAST-API/` — Server backend FastAPI (`main.py`).
-- `arc-gudang/` — Aplikasi frontend Next.js)
+- API - FAST-API/ — Server backend FastAPI (main.py).
+- arc-gudang/ — Aplikasi frontend Next.js).
 
 ____________________________________________________________________________________________________________________________________________________________________
 
@@ -32,6 +32,6 @@ ________________________________________________________________________________
 - Frontend (Dashboard Aplikasi): http://localhost:3000
 
 4). Login Admin
-- username : arcvault
-- password : 3000
+username : arcvault
+password : 3000
 ____________________________________________________________________________________________________________________________________________________________________
