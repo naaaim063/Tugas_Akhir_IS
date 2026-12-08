@@ -15,8 +15,11 @@ Struktur Proyek :
 ____________________________________________________________________________________________________________________________________________________________________
 
 1). Jalankan Backend (FastAPI) di terminal pertama
-- (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& "c:\Users\lenovo\Documents\Project\Tugas_Akhir_IS\API - FAST-API\.venv\Scripts\Activate.ps1")
 - cd "API - FAST-API"
+- python -m venv .venv
+- Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+- .\.venv\Scripts\Activate.ps1
+- pip install -r requirements.txt
 - python -m uvicorn main:app --reload
 
 2). Jalankan Frontend (Next.js) di terminal kedua
