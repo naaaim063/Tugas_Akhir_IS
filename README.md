@@ -1,5 +1,6 @@
 ____________________________________________________________________________________________________________________________________________________________________
 Sistem Manajemen Stock Barang (ARCVAULT)
+
 Aplikasi web manajemen stok barang untuk proyek akhir mata kuliah Integrasi Sistem, dibangun menggunakan FastAPI (backend) dan Next.js (frontend).
 
 Fitur Utama :
