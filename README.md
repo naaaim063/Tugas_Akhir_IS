@@ -1,113 +1,33 @@
-Sistem Manajemen Stock Barang
+____________________________________________________________________________________________________________________________________________________________________
+Sistem Manajemen Stock Barang (ARCVAULT)
+Aplikasi web manajemen stok barang untuk proyek akhir mata kuliah Integrasi Sistem, dibangun menggunakan FastAPI (backend) dan Next.js (frontend).
 
-Tugas Akhir Semester mata kuliah Integrasi Sistem — menghubungkan Back-End (FastAPI dan JWT) dengan Front-End (Next.js) bertema Stock Barang.
+Fitur Utama :
+- Autentikasi JWT: Login admin untuk mengakses dan mengelola data stok barang.
+- Manajemen Stok (CRUD): Tambah, lihat, ubah, dan hapus data barang (`GET`, `POST`, `PUT`, `DELETE`) yang tersimpan di backend.
+- Integrasi API & CORS: Komunikasi langsung antara frontend (`localhost:3000`) dan backend (`127.0.0.1:8000`).
 
-Dosen Pengampu: Agung Tri Utomo, S.Kom., M.Kom.
-Nama Repository: UAS_Integrasi_Sistem
+Struktur Proyek :
+- `API - FAST-API/` — Server backend FastAPI (`main.py`).
+- `arc-gudang/` — Aplikasi frontend Next.js)
 
-Pembagian Tugas dan Nama Branch Tiap Anggota
+____________________________________________________________________________________________________________________________________________________________________
 
-Halilul & Agung :
-- Tampilan login buat admin.
-- Tampilan our product di buat bisa tambah, edit, update dan hapus.
-- tampilan dashboard hasil dari tambah, edit, update dan hapus.
+1). Jalankan Backend (FastAPI) di terminal pertama
+- (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& "c:\Users\lenovo\Documents\Project\Tugas_Akhir_IS\API - FAST-API\.venv\Scripts\Activate.ps1")
+- cd "API - FAST-API"
+- python -m uvicorn main:app --reload
 
-Naim & Fikri :
-- Database buat our product
-- Integrasi tambah, edit, update dan hapus
+2). Jalankan Frontend (Next.js) di terminal kedua
+- cd arc-gudang
+- npm install
+- npm run dev
 
-Wajib Membuat Branch Sendiri:
-Sebelum mulai mengerjakan bagian masing-masing, setiap anggota wajib membuat dan pindah ke branch masing-masing agar tidak menumpuk di branch utama (main):
+3). Buka Aplikasi di Browser
+- Backend API Docs (Swagger UI): http://127.0.0.1:8000/docs
+- Frontend (Dashboard Aplikasi): http://localhost:3000
 
-git checkout main
-git pull origin main
-git checkout -b nama-branch-kamu
-
-Ganti "nama-branch-kamu" sesuai daftar di atas:
-- Naim pakai fitur-be-login
-- Fikri pakai fitur-be-barang
-- Halilul pakai fitur-fe-login
-- Agung pakai fitur-fe-barang
-
-Pembagian di atas menjadi fokus utama masing-masing, tetapi tetap saling bantu jika ada kendala saat menghubungkan sistem.
-
-Pembagian Folder dan File
-
-UAS_Integrasi_Sistem/
-  API - FAST-API/              (Folder Back-End: Naim dan Fikri)
-    main.py                    (File utama FastAPI, pengaturan CORS, dan daftar jalur API)
-    requirements.txt           (Daftar paket library Python yang dibutuhkan)
-    auth.py atau login.py      (Tempat logika pembuatan dan pengecekan token JWT — Naim: fitur-be-login)
-    barang.py atau crud.py     (Tempat logika ambil, tambah, ubah, dan hapus stock barang — Fikri: fitur-be-barang)
-
-  frontend/                    (Folder Front-End: Halilul dan Agung)
-    .env.example               (Contoh file pengaturan alamat server API)
-    .env.local                 (File pengaturan alamat server API lokal, dibuat sendiri tiap anggota)
-    package.json               (Daftar paket library Next.js yang dibutuhkan)
-    src/
-      app/
-        layout.tsx             (Tata letak utama halaman aplikasi — Halilul: fitur-fe-login)
-        login/
-          page.tsx             (Halaman login menggunakan JWT — Halilul: fitur-fe-login)
-        page.tsx               (Halaman dashboard dan form kelola stock barang — Agung: fitur-fe-barang)
-      komponen/                (Folder komponen tampilan seperti tabel, form, dan tombol — Agung: fitur-fe-barang)
-      layanan/                 (Folder bantuan pemanggilan API dan kirim token — Halilul: fitur-fe-login)
-
-  .gitignore                   (Daftar file sementara dan folder berat agar tidak terunggah ke GitHub)
-  README.md                    (Panduan proyek dan pembagian tugas kelompok)
-
-Catatan pembagian file di atas menyesuaikan kondisi kode awal dari dosen. Jika semua kode Back-End masih berada di main.py, Naim dan Fikri boleh tetap mengerjakannya langsung di sana sambil saling berkoordinasi.
-
-Cara Menjalankan Aplikasi
-
-Gunakan dua terminal terpisah agar Back-End dan Front-End bisa berjalan bersamaan.
-
-1. Menjalankan Back-End (FastAPI)
-
-Buka terminal pertama, lalu jalankan:
-
-cd "API - FAST-API"
-python -m venv env
-
-Aktifkan lingkungan virtual Python:
-Windows: env\Scripts\activate
-Linux atau Mac: source env/bin/activate
-
-Pasang library dan jalankan server:
-pip install -r requirements.txt
-uvicorn main:app --reload
-
-Alamat server API: http://127.0.0.1:8000
-Halaman uji coba API (Swagger): http://127.0.0.1:8000/docs
-
-2. Menjalankan Front-End (Next.js)
-
-Salin file .env.example menjadi .env.local di dalam folder frontend:
-
-cd frontend
-cp .env.example .env.local
-
-Pastikan isi file frontend/.env.local adalah:
-
-NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
-
-Pasang library lalu jalankan aplikasi web:
-
-npm install
-npm run dev
-
-Alamat aplikasi web: http://localhost:3000
-
-Cara Mengunggah Pekerjaan ke GitHub
-
-1. Simpan dan catat perubahan di branch masing-masing:
-git add .
-git commit -m "tuliskan perubahan yang dikerjakan"
-
-2. Unggah branch masing-masing ke GitHub (jangan langsung ke main):
-- Naim: git push origin fitur-be-login
-- Fikri: git push origin fitur-be-barang
-- Halilul: git push origin fitur-fe-login
-- Agung: git push origin fitur-fe-barang
-
-Setelah selesai dan sudah diuji tanpa error, buka halaman GitHub repository lalu buat Pull Request dari branch kamu ke main agar bisa digabung bersama.
+4). Login Admin
+- username : arcvault
+- password : 3000
+____________________________________________________________________________________________________________________________________________________________________
