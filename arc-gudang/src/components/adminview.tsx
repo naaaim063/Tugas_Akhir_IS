@@ -33,7 +33,9 @@ export default function AdminView() {
   const [category, setCategory] = useState('Elektronik & Energi');
   const [zone, setZone] = useState('ZN-B');
   const [qty, setQty] = useState<number>(25);
-  const [illustration, setIllustration] = useState<IllustrationType>('rack');
+  const [illustration] = useState<IllustrationType>('rack');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (userRole !== 'admin') return null;
@@ -100,6 +102,17 @@ export default function AdminView() {
     }
   };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
   const handleCreateItem = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim() || qty <= 0 || submitting) return;
@@ -128,6 +141,32 @@ export default function AdminView() {
     const skuCode = sku.trim().toUpperCase() || `GDG-${String(nextNumber).padStart(3, '0')}`;
 
     try {
+      let uploadedImageUrl: string | null = null;
+
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('file', imageFile);
+
+        const uploadRes = await fetch(`${API_URL}/upload-image`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${authToken}`
+          },
+          body: formData
+        });
+
+        const uploadData = await uploadRes.json().catch(() => ({}));
+        if (!uploadRes.ok) {
+          showNotification(
+            `UPLOAD ${uploadRes.status}`,
+            'Gagal Mengunggah Gambar',
+            uploadData.detail || 'File gambar gagal disimpan ke server FastAPI.'
+          );
+          return;
+        }
+        uploadedImageUrl = uploadData.image_url || null;
+      }
+
       const response = await fetch(`${API_URL}/items/${nextNumber}`, {
         method: 'POST',
         headers: {
@@ -140,7 +179,8 @@ export default function AdminView() {
           kode_sku: skuCode,
           jumlah_palet: qty,
           zona: zone,
-          ikon: illustration,
+          ikon: uploadedImageUrl || illustration,
+          image_url: uploadedImageUrl,
           kategori: category
         })
       });
@@ -162,7 +202,8 @@ export default function AdminView() {
         category,
         zone,
         qty,
-        illustration
+        illustration,
+        imageUrl: uploadedImageUrl
       });
 
       const createdBackendId = Number(data?.item_id) || nextNumber;
@@ -171,6 +212,8 @@ export default function AdminView() {
       setName('');
       setSku('');
       setQty(25);
+      setImageFile(null);
+      setImagePreview(null);
     } catch {
       showNotification(
         'KONEKSI API',
@@ -323,20 +366,25 @@ export default function AdminView() {
                 </select>
               </div>
               <div>
-                <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Ikon</label>
-                <select
+                <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Gambar Barang</label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   disabled={submitting}
-                  value={illustration}
-                  onChange={(e) => setIllustration(e.target.value as IllustrationType)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 text-xs text-black"
-                >
-                  <option value="rack">Rak / Palet</option>
-                  <option value="cold">Cold Storage</option>
-                  <option value="agv">Mesin / AGV</option>
-                  <option value="iot">Sensor / IoT</option>
-                </select>
+                  onChange={handleImageChange}
+                  className="w-full px-2.5 py-2 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 text-xs text-black file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-[#2563EB] file:text-white file:text-[11px]"
+                />
               </div>
             </div>
+            {imagePreview && (
+              <div className="rounded-xl border border-blue-100 bg-[#EEF4FF]/40 p-2">
+                <img
+                  src={imagePreview}
+                  alt="Preview barang"
+                  className="h-24 w-full object-contain rounded-lg"
+                />
+              </div>
+            )}
             <div>
               <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Kategori</label>
               <select

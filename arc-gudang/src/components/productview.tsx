@@ -223,8 +223,18 @@ export default function ProductsView() {
                   </span>
                 </div>
                 <div className="h-36 rounded-2xl bg-linear-to-br from-[#EEF4FF] to-white border border-blue-100 flex items-center justify-center mb-4 relative overflow-hidden">
-                  <div className="absolute inset-0 bg-blueprint opacity-60" />
-                  <ItemIllustration type={item.illustration} />
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="h-full w-full object-contain p-2 relative z-10"
+                    />
+                  ) : (
+                    <>
+                      <div className="absolute inset-0 bg-blueprint opacity-60" />
+                      <ItemIllustration type={item.illustration} />
+                    </>
+                  )}
                 </div>
                 <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#2563EB]">
                   {item.category}

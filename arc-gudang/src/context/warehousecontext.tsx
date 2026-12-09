@@ -53,6 +53,7 @@ type BackendItemEntry = {
     jumlah_palet?: number | null;
     zona?: string | null;
     ikon?: string | null;
+    image_url?: string | null;
     kategori?: string | null;
   } | null;
 };
@@ -87,6 +88,7 @@ interface WarehouseContextType {
     zone: string;
     qty: number;
     illustration: IllustrationType;
+    imageUrl?: string | null;
     backendId?: number;
   }) => void;
   increaseItemStock: (itemId: string, amount: number) => void;
@@ -115,6 +117,18 @@ function normalizeIllustration(icon?: string | null): IllustrationType {
     return icon;
   }
   return 'rack';
+}
+
+function resolveImageUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl || !rawUrl.trim()) return null;
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/uploads/')) {
+    return `${API_URL}${trimmed}`;
+  }
+  return null;
 }
 
 export function WarehouseProvider({ children }: { children: React.ReactNode }) {
@@ -157,6 +171,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
         const raw = entry.item || {};
         const parsedQty = Number(raw.jumlah_palet ?? raw.jumlah ?? 0);
         const safeQty = Number.isFinite(parsedQty) && parsedQty >= 0 ? parsedQty : 0;
+        const rawImage = raw.image_url || (raw.ikon?.startsWith('/uploads/') ? raw.ikon : null);
 
         return {
           id: `backend-${backendId}`,
@@ -168,6 +183,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
           qty: safeQty,
           unit: 'Palet',
           illustration: normalizeIllustration(raw.ikon),
+          imageUrl: resolveImageUrl(rawImage),
           updatedAt: getCurrentTimestamp()
         };
       });
@@ -353,6 +369,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
     zone: string;
     qty: number;
     illustration: IllustrationType;
+    imageUrl?: string | null;
     backendId?: number;
   }) => {
     if (!data.name.trim() || data.qty <= 0) return;
@@ -385,6 +402,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
         qty: data.qty,
         unit: 'Palet',
         illustration: data.illustration,
+        imageUrl: resolveImageUrl(data.imageUrl),
         updatedAt: timeLabel
       }
     ]);

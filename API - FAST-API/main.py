@@ -1,9 +1,12 @@
-﻿from datetime import datetime, timedelta, timezone
+﻿import os
+import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from pydantic import BaseModel
@@ -13,6 +16,14 @@ app = FastAPI(
     title="FastAPI CRUD + JWT",
     version="1.2.1",
 )
+
+# UPLOAD DIRECTORY & STATIC FILES
+UPLOAD_DIR = "uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
+ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
 # CORS
 app.add_middleware(
@@ -54,6 +65,7 @@ class Item(BaseModel):
     jumlah_palet: Optional[int] = None
     zona: Optional[str] = None
     ikon: Optional[str] = None
+    image_url: Optional[str] = None
     kategori: Optional[str] = None
 
 
@@ -181,6 +193,38 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     }
 
 
+# UPLOAD GAMBAR (WAJIB JWT SUDAH LOGIN)
+@app.post("/upload-image")
+async def upload_image(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user),
+):
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Format gambar tidak didukung. Gunakan PNG, JPG, JPEG, WEBP, atau GIF.",
+        )
+
+    content = await file.read()
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ukuran gambar maksimal 5 MB.",
+        )
+
+    filename = f"{uuid.uuid4().hex}{ext}"
+    file_path = os.path.join(UPLOAD_DIR, filename)
+    with open(file_path, "wb") as f:
+        f.write(content)
+
+    return {
+        "filename": filename,
+        "image_url": f"/uploads/{filename}",
+        "uploaded_by": current_user["username"],
+    }
+
+
 # CEK NEXT ITEM ID
 @app.get("/items/next-id")
 async def get_next_item_id():
@@ -212,6 +256,8 @@ async def create_item(
     data = item.model_dump()
     if data.get("jumlah") is None and data.get("jumlah_palet") is not None:
         data["jumlah"] = data["jumlah_palet"]
+    if data.get("image_url") is None and isinstance(data.get("ikon"), str) and data["ikon"].startswith("/uploads/"):
+        data["image_url"] = data["ikon"]
     items_db[item_id] = data
     return {
         "message": f"Item created successfully by {current_user['username']}",
