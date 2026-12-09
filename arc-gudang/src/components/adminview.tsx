@@ -47,14 +47,14 @@ export default function AdminView() {
 
   return (
     <section className="space-y-8">
-      <div className="bg-[#09142B] bg-blueprint-dark text-white rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-6 offset-cobalt-shadow">
+      <div className="bg-[#1A1A1E] bg-blueprint-dark text-white rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-6 offset-orange-shadow border border-zinc-800">
         <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-2 font-mono-tech text-xs text-[#60A5FA] uppercase">
+          <div className="inline-flex items-center gap-2 font-mono-tech text-xs text-[#F97316] uppercase">
             <ShieldCheck className="w-4 h-4" />
             <span>ADMIN PANEL // KONTROL INVENTARIS</span>
           </div>
           <h1 className="font-display text-3xl font-bold">Manajemen Barang &amp; Kapasitas</h1>
-          <p className="text-sm text-blue-100/80">
+          <p className="text-sm text-zinc-300">
             Setiap penambahan atau pengurangan barang di sini akan otomatis memperbarui daftar di{' '}
             <strong>Our Product</strong>, grafik <strong>Barang Masuk</strong>, dan{' '}
             <strong>Kapasitas Terisi</strong>.
@@ -62,49 +62,53 @@ export default function AdminView() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-[#0F2147] border border-white/10 rounded-2xl p-4">
-            <div className="font-mono-tech text-[10px] text-blue-300 uppercase">Terisi / Total</div>
-            <div className="font-display text-xl font-bold mt-1">
+          <div className="bg-[#121215] border border-zinc-800 rounded-2xl p-4">
+            <div className="font-mono-tech text-[10px] text-zinc-400 uppercase">Terisi / Total</div>
+            <div className="font-display text-xl font-bold mt-1 text-white">
               {totalOccupied} / {TOTAL_WAREHOUSE_CAPACITY}
             </div>
           </div>
-          <div className="bg-[#2563EB] rounded-2xl p-4">
-            <div className="font-mono-tech text-[10px] text-blue-100 uppercase">Sisa Kapasitas</div>
-            <div className="font-display text-xl font-bold mt-1">{remainingCapacity} PLT</div>
+          <div className="bg-[#EA580C] rounded-2xl p-4">
+            <div className="font-mono-tech text-[10px] text-orange-100 uppercase">Sisa Kapasitas</div>
+            <div className="font-display text-xl font-bold mt-1 text-white">{remainingCapacity} PLT</div>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 bg-white rounded-3xl p-6 arch-card h-fit">
-          <div className="font-mono-tech text-[11px] uppercase text-[#2563EB]">INPUT BARANG MASUK BARU</div>
-          <h2 className="font-display text-xl font-bold text-[#09142B] mt-1 mb-4">Tambah Jenis Barang</h2>
+          <div className="font-mono-tech text-[11px] uppercase text-[#EA580C] font-semibold">
+            INPUT BARANG MASUK BARU
+          </div>
+          <h2 className="font-display text-xl font-bold text-[#111111] mt-1 mb-4">Tambah Jenis Barang</h2>
 
           <form onSubmit={handleCreateItem} className="space-y-3.5">
             <div>
-              <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Nama Barang</label>
+              <label className="block font-mono-tech text-[11px] uppercase text-zinc-700 mb-1">Nama Barang</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Contoh: Baterai Lithium Rack 48V"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Kode SKU</label>
+                <label className="block font-mono-tech text-[11px] uppercase text-zinc-700 mb-1">Kode SKU</label>
                 <input
                   type="text"
                   value={sku}
                   onChange={(e) => setSku(e.target.value)}
                   placeholder="GDG-BAT-07"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 font-mono-tech text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 font-mono-tech text-xs text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                 />
               </div>
               <div>
-                <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Jumlah (Palet)</label>
+                <label className="block font-mono-tech text-[11px] uppercase text-zinc-700 mb-1">
+                  Jumlah (Palet)
+                </label>
                 <input
                   type="number"
                   min="1"
@@ -112,17 +116,17 @@ export default function AdminView() {
                   required
                   value={qty}
                   onChange={(e) => setQty(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 font-mono-tech text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 font-mono-tech text-xs text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Zona</label>
+                <label className="block font-mono-tech text-[11px] uppercase text-zinc-700 mb-1">Zona</label>
                 <select
                   value={zone}
                   onChange={(e) => setZone(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 font-mono-tech text-xs"
+                  className="w-full px-3 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 font-mono-tech text-xs text-[#111111]"
                 >
                   {ZONES.map((z) => (
                     <option key={z.code} value={z.code}>
@@ -132,11 +136,11 @@ export default function AdminView() {
                 </select>
               </div>
               <div>
-                <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Ikon</label>
+                <label className="block font-mono-tech text-[11px] uppercase text-zinc-700 mb-1">Ikon</label>
                 <select
                   value={illustration}
                   onChange={(e) => setIllustration(e.target.value as IllustrationType)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 text-xs"
+                  className="w-full px-3 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-xs text-[#111111]"
                 >
                   <option value="rack">Rak / Palet</option>
                   <option value="cold">Cold Storage</option>
@@ -146,11 +150,11 @@ export default function AdminView() {
               </div>
             </div>
             <div>
-              <label className="block font-mono-tech text-[11px] uppercase text-[#0F2147] mb-1">Kategori</label>
+              <label className="block font-mono-tech text-[11px] uppercase text-zinc-700 mb-1">Kategori</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF4FF]/50 border border-blue-200 text-xs"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-xs text-[#111111]"
               >
                 <option value="Elektronik & Energi">Elektronik &amp; Energi</option>
                 <option value="Farmasi Cold-Chain">Farmasi Cold-Chain</option>
@@ -161,7 +165,7 @@ export default function AdminView() {
             </div>
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-display font-semibold text-sm transition-all flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-display font-semibold text-sm transition-all flex items-center justify-center gap-2"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Simpan &amp; Catat Barang Masuk</span>
@@ -172,12 +176,14 @@ export default function AdminView() {
         <div className="lg:col-span-8 bg-white rounded-3xl p-6 arch-card">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <div className="font-mono-tech text-[11px] uppercase text-[#2563EB]">STOK GUDANG AKTIF</div>
-              <h2 className="font-display text-xl font-bold text-[#09142B]">Tambah / Kurangi Kuantitas Barang</h2>
+              <div className="font-mono-tech text-[11px] uppercase text-[#EA580C] font-semibold">
+                STOK GUDANG AKTIF
+              </div>
+              <h2 className="font-display text-xl font-bold text-[#111111]">Tambah / Kurangi Kuantitas Barang</h2>
             </div>
             <button
               onClick={() => navigateTo('products')}
-              className="font-mono-tech text-xs text-[#2563EB] hover:underline flex items-center gap-1"
+              className="font-mono-tech text-xs text-[#EA580C] hover:underline flex items-center gap-1"
             >
               <span>Cek Hasil di Our Product</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -187,7 +193,7 @@ export default function AdminView() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-blue-100 font-mono-tech text-[11px] uppercase text-[#0F2147]/70">
+                <tr className="border-b border-zinc-200 font-mono-tech text-[11px] uppercase text-zinc-500">
                   <th className="py-2.5 pr-3">Barang</th>
                   <th className="py-2.5 px-3">Zona</th>
                   <th className="py-2.5 px-3">Stok Saat Ini</th>
@@ -195,19 +201,19 @@ export default function AdminView() {
                   <th className="py-2.5 pl-3 text-right">Aksi Cepat</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-blue-50 text-sm">
+              <tbody className="divide-y divide-zinc-100 text-sm">
                 {items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#EEF4FF]/30">
+                  <tr key={item.id} className="hover:bg-orange-50/30">
                     <td className="py-3 pr-3">
-                      <div className="font-semibold text-[#09142B]">{item.name}</div>
-                      <div className="font-mono-tech text-[10px] text-[#2563EB]">{item.sku}</div>
+                      <div className="font-semibold text-[#111111]">{item.name}</div>
+                      <div className="font-mono-tech text-[10px] text-[#EA580C]">{item.sku}</div>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="font-mono-tech text-xs px-2 py-0.5 rounded bg-[#09142B] text-white">
+                      <span className="font-mono-tech text-xs px-2 py-0.5 rounded bg-[#141414] text-white">
                         {item.zone}
                       </span>
                     </td>
-                    <td className="py-3 px-3 font-mono-tech text-sm font-bold text-[#09142B]">{item.qty} PLT</td>
+                    <td className="py-3 px-3 font-mono-tech text-sm font-bold text-[#111111]">{item.qty} PLT</td>
                     <td className="py-3 px-3">
                       <input
                         type="number"
@@ -215,28 +221,28 @@ export default function AdminView() {
                         max="500"
                         value={getStepAmount(item.id)}
                         onChange={(e) => updateStepAmount(item.id, e.target.value)}
-                        className="w-16 px-2 py-1 rounded-lg border border-blue-200 font-mono-tech text-xs text-center"
+                        className="w-16 px-2 py-1 rounded-lg border border-zinc-300 font-mono-tech text-xs text-center text-[#111111]"
                       />
                     </td>
                     <td className="py-3 pl-3">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => decreaseItemStock(item.id, getStepAmount(item.id))}
-                          className="p-1.5 rounded-lg bg-[#EEF4FF] hover:bg-blue-200 text-[#09142B]"
+                          className="p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-[#111111]"
                           title="Kurangi Stok"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => increaseItemStock(item.id, getStepAmount(item.id))}
-                          className="p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                          className="p-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white"
                           title="Tambah Stok"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => removeItem(item.id)}
-                          className="p-1.5 rounded-lg bg-white border border-blue-200 hover:bg-red-50 text-red-600 ml-1"
+                          className="p-1.5 rounded-lg bg-white border border-zinc-200 hover:bg-red-50 text-red-600 ml-1"
                           title="Hapus Barang"
                         >
                           <Trash2 className="w-4 h-4" />

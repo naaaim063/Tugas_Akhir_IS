@@ -8,22 +8,22 @@ export default function Footer() {
   const { navigateTo } = useWarehouse();
 
   return (
-    <footer className="border-t border-blue-100 bg-white mt-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#0F2147]/70">
+    <footer className="border-t border-zinc-800 bg-[#141414]/95 mt-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-400">
         <div className="flex items-center gap-2 font-mono-tech">
-          <Package className="w-4 h-4 text-[#2563EB]" />
-          <span className="font-bold text-[#09142B]">ARCVAULT GUDANG</span>
+          <Package className="w-4 h-4 text-[#F97316]" />
+          <span className="font-bold text-white">ARCVAULT GUDANG</span>
           <span>//</span>
           <span>Manajemen Inventaris &amp; Kapasitas Gudang</span>
         </div>
-        <div className="flex items-center gap-5 font-medium">
-          <button onClick={() => navigateTo('home')} className="hover:text-[#2563EB]">
+        <div className="flex items-center gap-5 font-medium text-zinc-300">
+          <button onClick={() => navigateTo('home')} className="hover:text-[#F97316]">
             Home
           </button>
-          <button onClick={() => navigateTo('products')} className="hover:text-[#2563EB]">
+          <button onClick={() => navigateTo('products')} className="hover:text-[#F97316]">
             Our Product
           </button>
-          <button onClick={() => navigateTo('contact')} className="hover:text-[#2563EB]">
+          <button onClick={() => navigateTo('contact')} className="hover:text-[#F97316]">
             Contact Us
           </button>
         </div>

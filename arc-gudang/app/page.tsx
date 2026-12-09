@@ -15,42 +15,52 @@ function WarehouseContent() {
   const { currentPage } = useWarehouse();
 
   return (
-    <div suppressHydrationWarning className="min-h-screen flex flex-col bg-[#F6F9FF] text-[#09142B] font-sans-ui bg-blueprint antialiased">
+    <div
+      suppressHydrationWarning
+      className="min-h-screen flex flex-col bg-[#141414] text-white font-sans-ui bg-blueprint antialiased"
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
         .font-display { font-family: 'Space Grotesk', sans-serif; }
         .font-sans-ui { font-family: 'Plus Jakarta Sans', sans-serif; }
         .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
         .font-serif-accent { font-family: 'Instrument Serif', serif; }
+
         .bg-blueprint {
+          background-color: #141414;
           background-image:
-            linear-gradient(to right, rgba(37, 99, 235, 0.07) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(37, 99, 235, 0.07) 1px, transparent 1px);
+            linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
           background-size: 36px 36px;
         }
         .bg-blueprint-dark {
+          background-color: #1A1A1E;
           background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            linear-gradient(to right, rgba(249, 115, 22, 0.08) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(249, 115, 22, 0.08) 1px, transparent 1px);
           background-size: 28px 28px;
         }
         .arch-card {
           position: relative;
-          border: 1px solid #D8E4FF;
-          box-shadow: 0 10px 30px -12px rgba(9, 20, 43, 0.08);
+          background-color: #FFFFFF;
+          color: #111111;
+          border: 1px solid #E4E4E7;
+          box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.5);
         }
         .arch-card::before, .arch-card::after {
           content: '+';
           position: absolute;
           font-family: 'JetBrains Mono', monospace;
           font-size: 11px;
-          color: #93B4FF;
+          color: #EA580C;
           line-height: 1;
           pointer-events: none;
         }
         .arch-card::before { top: 8px; left: 10px; }
         .arch-card::after { bottom: 8px; right: 10px; }
-        .offset-cobalt-shadow { box-shadow: 8px 8px 0px #2563EB; }
+        .offset-orange-shadow {
+          box-shadow: 8px 8px 0px #EA580C;
+        }
       `}</style>
 
       <Header />
