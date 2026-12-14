@@ -70,7 +70,10 @@ interface WarehouseContextType {
   loginModalOpen: boolean;
   openLoginModal: () => void;
   closeLoginModal: () => void;
-  loginWithCredentials: (username: string, password: string) => { success: boolean; error?: string };
+  loginWithCredentials: (
+    username: string,
+    password: string
+  ) => Promise<{ success: boolean; error?: string }>;
   logoutUser: () => void;
   items: SyncedWarehouseItem[];
   inboundLogs: InboundLog[];
@@ -122,11 +125,19 @@ function normalizeIllustration(icon?: string | null): IllustrationType {
 function resolveImageUrl(rawUrl?: string | null): string | null {
   if (!rawUrl || !rawUrl.trim()) return null;
   const trimmed = rawUrl.trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
     return trimmed;
   }
-  if (trimmed.startsWith('/uploads/')) {
+  if (trimmed.startsWith('/')) {
     return `${API_URL}${trimmed}`;
+  }
+  if (trimmed.startsWith('uploads/')) {
+    return `${API_URL}/${trimmed}`;
   }
   return null;
 }
@@ -171,7 +182,11 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
         const raw = entry.item || {};
         const parsedQty = Number(raw.jumlah_palet ?? raw.jumlah ?? 0);
         const safeQty = Number.isFinite(parsedQty) && parsedQty >= 0 ? parsedQty : 0;
-        const rawImage = raw.image_url || (raw.ikon?.startsWith('/uploads/') ? raw.ikon : null);
+        const rawImage =
+          raw.image_url ||
+          (raw.ikon?.startsWith('/uploads/') || raw.ikon?.startsWith('uploads/')
+            ? raw.ikon
+            : null);
 
         return {
           id: `backend-${backendId}`,
@@ -207,7 +222,7 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
           setToken(savedToken);
           setUserRole('admin');
           setUserEmail(parsedUser.email || null);
-          setUserName(parsedUser.name || 'Admin Naim');
+          setUserName(parsedUser.name || 'Admin ArcVault');
         } else {
           localStorage.removeItem(TOKEN_STORAGE_KEY);
           localStorage.removeItem(USER_STORAGE_KEY);
@@ -223,14 +238,14 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
 
   const setAuthSession = useCallback(
     ({ token: newToken, user }: AuthSessionPayload) => {
-      const resolvedRole = normalizeRole(user?.role);
+      const resolvedRole = normalizeRole(user?.role || 'admin');
       if (resolvedRole !== 'admin') {
         return;
       }
 
       const resolvedUsername = user?.username?.trim() || ADMIN_USERNAME;
       const resolvedEmail = user?.email?.trim() || null;
-      const resolvedName = user?.name?.trim() || 'Admin Naim';
+      const resolvedName = user?.name?.trim() || 'Admin ArcVault';
 
       setToken(newToken);
       setUserRole('admin');
@@ -303,15 +318,53 @@ export function WarehouseProvider({ children }: { children: React.ReactNode }) {
   const openLoginModal = () => setLoginModalOpen(true);
   const closeLoginModal = () => setLoginModalOpen(false);
 
-  const loginWithCredentials = (username: string, password: string) => {
-    const cleanUsername = username.trim().toLowerCase();
+  const loginWithCredentials = async (username: string, password: string) => {
+    const cleanUsername = username.trim();
 
-    if (cleanUsername === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+    // Coba ambil token asli dari FastAPI /login dulu
+    try {
+      let res = await fetch(`${API_URL}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: cleanUsername, password })
+      });
+
+      if (res.status === 422 || res.status === 415) {
+        const params = new URLSearchParams();
+        params.append('username', cleanUsername);
+        params.append('password', password);
+        res = await fetch(`${API_URL}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params.toString()
+        });
+      }
+
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const jwtToken = data.access_token || data.token;
+        if (jwtToken) {
+          setAuthSession({
+            token: jwtToken,
+            user: {
+              username: cleanUsername || ADMIN_USERNAME,
+              name: data.name || 'Admin ArcVault',
+              role: data.role || 'admin'
+            }
+          });
+          return { success: true };
+        }
+      }
+    } catch {
+      // Fallback ke kredensial lokal bila backend belum merespons
+    }
+
+    if (cleanUsername.toLowerCase() === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
       setAuthSession({
-        token: 'local-admin-jwt-naim',
+        token: 'local-admin-jwt',
         user: {
           username: ADMIN_USERNAME,
-          name: 'Admin Naim',
+          name: 'Admin ArcVault',
           role: 'admin'
         }
       });

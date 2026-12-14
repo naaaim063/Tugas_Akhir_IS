@@ -73,6 +73,13 @@ class StokAdjust(BaseModel):
     delta: int
 
 
+class ContactPayload(BaseModel):
+    name: str
+    email: Optional[str] = None
+    whatsapp: Optional[str] = None
+    message: str
+
+
 # MODEL LOGIN
 class LoginRequest(BaseModel):
     username: str
@@ -91,6 +98,9 @@ users_db = {
 
 # SIMULASI DATABASE ITEM (DIKOSONGKAN DI AWAL; TERISI OTOMATIS SAAT POST DARI FRONTEND)
 items_db: dict[int, dict] = {}
+
+# SIMULASI DATABASE PESAN KONTAK
+contacts_db: list[dict] = []
 
 
 # VERIFY PASSWORD
@@ -146,6 +156,7 @@ async def root():
         "message": "FastAPI CRUD API is running",
         "authentication": "JWT",
         "total_items": len(items_db),
+        "total_contacts": len(contacts_db),
     }
 
 
@@ -190,6 +201,42 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "username": current_user["username"],
         "name": current_user.get("name", "Admin ArcVault"),
         "role": current_user["role"],
+    }
+
+
+# KIRIM PESAN KONTAK (PUBLIK)
+@app.post("/contact")
+async def submit_contact(payload: ContactPayload):
+    clean_name = payload.name.strip()
+    clean_message = payload.message.strip()
+    if not clean_name or not clean_message:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Nama dan pesan wajib diisi.",
+        )
+
+    record = {
+        "id": len(contacts_db) + 1,
+        "name": clean_name,
+        "email": (payload.email or "").strip(),
+        "whatsapp": (payload.whatsapp or "").strip(),
+        "message": clean_message,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    contacts_db.insert(0, record)
+    return {
+        "message": "Pesan kontak berhasil dikirim",
+        "contact": record,
+    }
+
+
+# LIHAT PESAN KONTAK (WAJIB JWT ADMIN)
+@app.get("/contact")
+async def list_contacts(current_user: dict = Depends(get_current_user)):
+    return {
+        "requested_by": current_user["username"],
+        "total": len(contacts_db),
+        "contacts": contacts_db,
     }
 
 
@@ -256,7 +303,11 @@ async def create_item(
     data = item.model_dump()
     if data.get("jumlah") is None and data.get("jumlah_palet") is not None:
         data["jumlah"] = data["jumlah_palet"]
-    if data.get("image_url") is None and isinstance(data.get("ikon"), str) and data["ikon"].startswith("/uploads/"):
+    if (
+        data.get("image_url") is None
+        and isinstance(data.get("ikon"), str)
+        and data["ikon"].startswith("/uploads/")
+    ):
         data["image_url"] = data["ikon"]
     items_db[item_id] = data
     return {

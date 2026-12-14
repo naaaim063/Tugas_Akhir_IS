@@ -4,12 +4,16 @@ import React, { useState } from 'react';
 import { ArrowUpRight, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { useWarehouse } from '../context/warehousecontext';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const CONTACT_STORAGE_KEY = 'arcvault_contact_messages';
+
 export default function ContactView() {
   const { showNotification } = useWarehouse();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const resetContactForm = () => {
     setName('');
@@ -18,14 +22,76 @@ export default function ContactView() {
     setMessage('');
   };
 
-  const handleSubmitContact = (e: React.FormEvent<HTMLFormElement>) => {
+  const saveLocalFallback = (payload: {
+    name: string;
+    email: string;
+    whatsapp: string;
+    message: string;
+  }) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const existing = JSON.parse(localStorage.getItem(CONTACT_STORAGE_KEY) || '[]');
+      const list = Array.isArray(existing) ? existing : [];
+      list.unshift({
+        id: Date.now(),
+        ...payload,
+        created_at: new Date().toISOString()
+      });
+      localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // Abaikan error penyimpanan lokal
+    }
+  };
+
+  const handleSubmitContact = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    showNotification(
-      'PESAN TERKIRIM',
-      'Terima Kasih Telah Menghubungi Kami',
-      `Halo ${name}, pesan Anda telah diteruskan ke tim operasional ArcVault. Kami akan membalas melalui email (${email}) atau WhatsApp (${whatsapp || '-'}) dalam 1x24 jam.`
-    );
-    resetContactForm();
+    if (!name.trim() || !message.trim() || submitting) return;
+
+    setSubmitting(true);
+    const payload = {
+      name: name.trim(),
+      email: email.trim(),
+      whatsapp: whatsapp.trim(),
+      message: message.trim()
+    };
+
+    try {
+      const response = await fetch(`${API_URL}/contact`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        showNotification(
+          `CONTACT ${response.status}`,
+          'Gagal Mengirim Pesan',
+          data.detail || 'Permintaan pengiriman pesan ditolak oleh server FastAPI.'
+        );
+        return;
+      }
+
+      showNotification(
+        'PESAN TERKIRIM',
+        'Terima Kasih Telah Menghubungi Kami',
+        `Halo ${payload.name}, pesan Anda telah diteruskan ke tim operasional ArcVault. Kami akan membalas melalui email (${payload.email || '-'}) atau WhatsApp (${payload.whatsapp || '-'}) dalam 1x24 jam.`
+      );
+      resetContactForm();
+    } catch {
+      saveLocalFallback(payload);
+      showNotification(
+        'PESAN TERKIRIM',
+        'Terima Kasih Telah Menghubungi Kami',
+        `Halo ${payload.name}, pesan Anda telah tercatat secara lokal karena server backend belum merespons.`
+      );
+      resetContactForm();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -176,9 +242,10 @@ export default function ContactView() {
               <input
                 type="text"
                 required
+                disabled={submitting}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Budi Santoso"
+                placeholder=""
                 className="w-full px-4 py-3 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
               />
             </div>
@@ -187,9 +254,10 @@ export default function ContactView() {
               <input
                 type="tel"
                 required
+                disabled={submitting}
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
-                placeholder="0812-xxxx-xxxx"
+                placeholder=""
                 className="w-full px-4 py-3 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
               />
             </div>
@@ -200,9 +268,10 @@ export default function ContactView() {
             <input
               type="email"
               required
+              disabled={submitting}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="budi@perusahaan.co.id"
+              placeholder=""
               className="w-full px-4 py-3 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
             />
           </div>
@@ -212,9 +281,10 @@ export default function ContactView() {
             <textarea
               rows={5}
               required
+              disabled={submitting}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tuliskan kebutuhan ruang penyimpanan, jenis barang, atau jadwal kunjungan..."
+              placeholder=""
               className="w-full px-4 py-3 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
             />
           </div>
@@ -225,9 +295,10 @@ export default function ContactView() {
             </div>
             <button
               type="submit"
-              className="px-7 py-3.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-display font-semibold text-sm transition-all offset-orange-shadow"
+              disabled={submitting}
+              className="px-7 py-3.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-60 text-white font-display font-semibold text-sm transition-all offset-orange-shadow"
             >
-              Kirim Pesan Sekarang
+              {submitting ? 'Mengirim...' : 'Kirim Pesan Sekarang'}
             </button>
           </div>
         </form>
