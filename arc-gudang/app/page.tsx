@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { WarehouseProvider, useWarehouse } from '../src/context/warehousecontext';
+import { useWarehouse } from '../src/context/warehousecontext';
 import Header from '../src/components/header';
 import Footer from '../src/components/footer';
 import HomeView from '../src/components/homeview';
@@ -11,7 +11,7 @@ import AdminView from '../src/components/adminview';
 import LoginModal from '../src/components/Login';
 import NotificationModal from '../src/components/notification';
 
-function WarehouseContent() {
+export default function WarehouseDashboardPage() {
   const { currentPage } = useWarehouse();
 
   return (
@@ -76,13 +76,5 @@ function WarehouseContent() {
       <NotificationModal />
       <Footer />
     </div>
-  );
-}
-
-export default function WarehouseDashboardPage() {
-  return (
-    <WarehouseProvider>
-      <WarehouseContent />
-    </WarehouseProvider>
   );
 }

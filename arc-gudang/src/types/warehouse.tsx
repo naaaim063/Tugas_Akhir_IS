@@ -18,6 +18,7 @@ export interface WarehouseItem {
   qty: number;
   unit: string;
   illustration: IllustrationType;
+  imageUrl?: string | null;
   updatedAt: string;
 }
 
